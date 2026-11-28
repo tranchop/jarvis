@@ -21,12 +21,13 @@ App pessoal (PWA) de **Pedro**, único usuário. Pedro não programa: explique e
 - [x] Fase 0 — Base: login + 2FA, layout responsivo, PWA.
 - [x] Mestrado — experimentos (passo a passo de bancada, materiais, protocolos, link do Drive), protocolos versionados, tarefas com recorrência.
 - [ ] Migração do Notion (protocolos e fichamentos) para o app.
-- [ ] Escotismo — jovens, catálogo de progressão, conquistas, exportação em planilha.
-- [ ] Alunos de inglês — horários, aulas futuras automáticas, pagamentos e bloqueio de aula.
+- [x] Escotismo — jovens, catálogo de progressão (etapas semeadas; conferir com o app da UEB), conquistas, exportação CSV.
+- [x] Alunos de inglês — horários, aulas geradas por `alunos_gerar_aulas()`, pagamentos (pago gera entrada em `financas` por gatilho) e aviso de mês pendente.
 - [x] Pessoal — finanças (lançamentos, resumo do mês, gastos por categoria), saúde (doses do dia, consultas e exames, remédios), treinos (semana e histórico), casa (tarefas recorrentes, `tarefas.area = 'casa'`).
-- [ ] Pessoal: repasses dos alunos entram nas finanças automaticamente (depende da área Alunos).
+- [x] Pessoal: repasses dos alunos entram nas finanças automaticamente.
 - [ ] Integrações — Google Calendar, notificações, backup semanal para o Drive.
-- [ ] Claude no app (Edge Function) e entrada por voz (Atalho do iOS).
+- [x] Claude gerencia demandas pelo conector Supabase (skill "jarvis").
+- [ ] Claude dentro do app (Edge Function) e entrada por voz (Atalho do iOS).
 
 ## Comandos
 - `npm run dev` — rodar no PC (precisa de `.env.local`, veja `.env.example`).
