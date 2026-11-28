@@ -1,6 +1,7 @@
 import { CalendarBlankIcon, SignOutIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import AtivarFaceId from '../components/AtivarFaceId'
 import { useAvisos } from '../components/Avisos'
 import { Esqueleto } from '../components/Estados'
 import { useAuth } from '../lib/auth'
@@ -90,6 +91,7 @@ export default function Conta() {
       </header>
 
       <div className="pilha" style={{ maxWidth: 560 }}>
+        <AtivarFaceId modo="conta" />
         <div className="cartao formulario">
           <div className="cab-mini" style={{ fontSize: '1rem', color: 'var(--texto)', fontWeight: 600 }}>
             <CalendarBlankIcon size={20} /> Google Agenda

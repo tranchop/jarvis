@@ -4,6 +4,7 @@ import Layout from './components/Layout'
 import { AuthProvider, useAuth } from './lib/auth'
 import { configurado } from './lib/supabase'
 import Conta from './pages/Conta'
+import Desbloqueio from './pages/Desbloqueio'
 import DoisFatores from './pages/DoisFatores'
 import Inicio from './pages/Inicio'
 import Login from './pages/Login'
@@ -20,7 +21,7 @@ import Saude from './pages/pessoal/Saude'
 import Treinos from './pages/pessoal/Treinos'
 
 function Portao() {
-  const { nivel } = useAuth()
+  const { nivel, bloqueado } = useAuth()
   if (nivel === 'carregando')
     return (
       <main className="tela-auth" aria-busy="true">
@@ -29,6 +30,7 @@ function Portao() {
     )
   if (nivel === 'deslogado') return <Login />
   if (nivel === 'precisa_2fa') return <DoisFatores />
+  if (bloqueado) return <Desbloqueio />
   return (
     <HashRouter>
       <Routes>

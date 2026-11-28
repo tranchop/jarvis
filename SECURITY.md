@@ -14,7 +14,7 @@ O Jarvis é de **um único usuário** (Pedro). O código é público; os dados n
 | Sem segredos no site | Só a URL e a chave publicável vão para o build. O app recusa iniciar se detectar uma chave secreta. |
 | CSP | O navegador só executa scripts do próprio site e só conversa com o Supabase do Jarvis. |
 | Service worker | Guarda só os arquivos do app. Dados do banco nunca ficam em cache. |
-| Sessão | Logout automático após 2 h sem uso. Bloqueio de abertura dentro de outro site (iframe). |
+| Sessão | Sem desbloqueio biométrico: logout após 2 h sem uso. Com desbloqueio (WebAuthn, autenticador do aparelho com verificação do usuário): sessão até 30 dias sem uso e trava da tela ao abrir e após 5 min em segundo plano. A trava é local; login com senha + TOTP continua obrigatório em aparelho novo e após 30 dias. Bloqueio de abertura dentro de outro site (iframe). |
 | Testes | `npm run test:db` verifica as regras acima a cada publicação. |
 
 ## Configuração obrigatória no painel do Supabase

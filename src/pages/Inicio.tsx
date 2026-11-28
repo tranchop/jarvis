@@ -13,6 +13,7 @@ import {
 } from '@phosphor-icons/react'
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import AtivarFaceId from '../components/AtivarFaceId'
 import { useAvisos } from '../components/Avisos'
 import { Esqueleto, Vazio } from '../components/Estados'
 import { supabase } from '../lib/supabase'
@@ -240,6 +241,7 @@ export default function Inicio() {
         </Link>
       </header>
 
+      <AtivarFaceId modo="convite" />
       <TarefaRapida aoCriar={() => void recarregar()} />
 
       {erro && <p className="erro">{erro}</p>}
