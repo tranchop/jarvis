@@ -27,6 +27,7 @@ await db.exec(mig('0001_base_seguranca.sql'))
 await db.exec(mig('0002_mestrado.sql'))
 await db.exec(mig('0003_pessoal.sql'))
 await db.exec(mig('0004_google_agenda.sql'))
+await db.exec(mig('0005_alunos_escotismo.sql'))
 
 const DONO = '11111111-1111-1111-1111-111111111111'
 const INTRUSO = '22222222-2222-2222-2222-222222222222'
@@ -164,6 +165,55 @@ check('status conectado sem expor token', !r.e && r.r.rows[0].s.conectado === tr
 r = await como('service_role', {}, `select public.google_remover()`)
 r = await db.query(`select count(*)::int n from vault.secrets`)
 check('desconectar apaga o token do cofre', r.rows[0].n === 0)
+
+// 10. Alunos de inglês e Escotismo
+for (const t of ['alunos', 'alunos_horarios', 'aulas', 'pagamentos', 'jovens', 'progressao_itens', 'conquistas']) {
+  r = await como('anon', {}, `select * from public.${t}`)
+  check(`anônimo sem acesso a ${t}`, Boolean(r.e))
+  r = await como('authenticated', aal1, `select count(*)::int n from public.${t}`)
+  check(`sem 2FA não vê ${t}`, r.r?.rows[0].n === 0)
+}
+r = await como('authenticated', aal2, `insert into public.alunos (nome, valor_mensal) values ('Felipe', 320) returning id`)
+check('dono cadastra aluno', !r.e)
+const alunoId = r.r?.rows[0].id
+r = await como('authenticated', aal2, `insert into public.alunos_horarios (aluno_id, dia_semana, hora) values ('${alunoId}', 2, '19:00'), ('${alunoId}', 4, '19:00')`)
+check('dono cadastra horários', !r.e)
+r = await como('authenticated', aal2, `select public.alunos_gerar_aulas(current_date + 27) n`)
+check('gera aulas das próximas semanas', !r.e && r.r.rows[0].n >= 7 && r.r.rows[0].n <= 9)
+r = await como('authenticated', aal2, `select public.alunos_gerar_aulas(current_date + 27) n`)
+check('não duplica aulas ao gerar de novo', !r.e && r.r.rows[0].n === 0)
+r = await como('authenticated', aal1, `select public.alunos_gerar_aulas(current_date + 7) n`)
+check('sem 2FA não gera aulas', Boolean(r.e) || r.r.rows[0].n === 0)
+r = await como('anon', {}, `select public.alunos_gerar_aulas(current_date + 7)`)
+check('anônimo não gera aulas', Boolean(r.e))
+r = await como('authenticated', aal2, `select public.alunos_gerar_aulas(current_date + 400)`)
+check('limite de 120 dias', Boolean(r.e))
+r = await como('authenticated', aal2, `insert into public.pagamentos (aluno_id, mes_ref, valor) values ('${alunoId}', date_trunc('month', current_date)::date, 320) returning id`)
+const pagId = r.r?.rows[0].id
+check('pagamento pendente criado', !r.e)
+r = await como('authenticated', aal2, `update public.pagamentos set status='pago', data_repasse=current_date where id='${pagId}'`)
+check('marca pagamento como pago', !r.e)
+r = await como('authenticated', aal2, `select valor::float v, categoria, arquivado from public.financas where pagamento_id='${pagId}'`)
+check('repasse entra nas finanças', !r.e && r.r.rows.length === 1 && r.r.rows[0].v === 320 && !r.r.rows[0].arquivado)
+r = await como('authenticated', aal2, `update public.pagamentos set status='pendente' where id='${pagId}'`)
+r = await como('authenticated', aal2, `select count(*)::int n from public.financas where pagamento_id='${pagId}' and not arquivado`)
+check('desmarcar arquiva o repasse', r.r?.rows[0].n === 0)
+r = await como('authenticated', aal2, `insert into public.pagamentos (aluno_id, mes_ref) values ('${alunoId}', '2026-11-15')`)
+check('mês de referência precisa ser dia 1', Boolean(r.e))
+r = await como('authenticated', aal2, `delete from public.alunos where id='${alunoId}'`)
+check('aluno não é apagado (só arquivado)', Boolean(r.e))
+r = await como('authenticated', aal2, `select count(*)::int n from public.progressao_itens where tipo='etapa'`)
+check('catálogo inicial de etapas', r.r?.rows[0].n === 11)
+r = await como('authenticated', aal2, `insert into public.jovens (nome, ramo) values ('Ana', 'escoteiro') returning id`)
+const jovemId = r.r?.rows[0].id
+r = await como('authenticated', aal2, `insert into public.conquistas (jovem_id, item_id) select '${jovemId}', id from public.progressao_itens where nome='Pista'`)
+check('registra conquista', !r.e)
+r = await como('authenticated', aal2, `insert into public.conquistas (jovem_id, item_id) select '${jovemId}', id from public.progressao_itens where nome='Pista'`)
+check('conquista duplicada rejeitada', Boolean(r.e))
+r = await como('authenticated', aal2, `delete from public.conquistas where jovem_id='${jovemId}'`)
+check('conquista não é apagada (só arquivada)', Boolean(r.e))
+r = await como('authenticated', outro, `select count(*)::int n from public.jovens`)
+check('jovens invisíveis para outro usuário', r.r?.rows[0].n === 0)
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram')
 process.exit(falhas ? 1 : 0)
