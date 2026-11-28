@@ -1,6 +1,15 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AvisosProvider } from './components/Avisos'
 import Layout from './components/Layout'
+import AlunoDetalhe from './pages/alunos/AlunoDetalhe'
+import Alunos from './pages/alunos/Alunos'
+import Pagamentos from './pages/alunos/Pagamentos'
+import Semana from './pages/alunos/Semana'
+import TarefasAlunos from './pages/alunos/TarefasAlunos'
+import Catalogo from './pages/escotismo/Catalogo'
+import JovemDetalhe from './pages/escotismo/JovemDetalhe'
+import Jovens from './pages/escotismo/Jovens'
+import TarefasEscotismo from './pages/escotismo/TarefasEscotismo'
 import { AuthProvider, useAuth } from './lib/auth'
 import { configurado } from './lib/supabase'
 import Conta from './pages/Conta'
@@ -42,6 +51,15 @@ function Portao() {
           <Route path="mestrado/protocolos" element={<Protocolos />} />
           <Route path="mestrado/protocolos/:id" element={<ProtocoloDetalhe />} />
           <Route path="mestrado/tarefas" element={<Tarefas />} />
+          <Route path="alunos" element={<Semana />} />
+          <Route path="alunos/lista" element={<Alunos />} />
+          <Route path="alunos/aluno/:id" element={<AlunoDetalhe />} />
+          <Route path="alunos/pagamentos" element={<Pagamentos />} />
+          <Route path="alunos/tarefas" element={<TarefasAlunos />} />
+          <Route path="escotismo" element={<Jovens />} />
+          <Route path="escotismo/jovem/:id" element={<JovemDetalhe />} />
+          <Route path="escotismo/catalogo" element={<Catalogo />} />
+          <Route path="escotismo/tarefas" element={<TarefasEscotismo />} />
           <Route path="pessoal" element={<Resumo />} />
           <Route path="pessoal/financas" element={<Financas />} />
           <Route path="pessoal/saude" element={<Saude />} />

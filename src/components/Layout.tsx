@@ -1,5 +1,12 @@
 import {
   BarbellIcon,
+  CalendarCheckIcon,
+  CurrencyCircleDollarIcon,
+  ListChecksIcon,
+  StudentIcon,
+  TentIcon,
+  TreeStructureIcon,
+  UsersThreeIcon,
   BookOpenTextIcon,
   BriefcaseIcon,
   CheckSquareIcon,
@@ -30,6 +37,17 @@ const MESTRADO: ItemNav[] = [
   { to: '/mestrado/protocolos', rotulo: 'Protocolos', icone: BookOpenTextIcon },
   { to: '/mestrado/tarefas', rotulo: 'Tarefas', icone: CheckSquareIcon },
 ]
+const ALUNOS: ItemNav[] = [
+  { to: '/alunos', rotulo: 'Semana', icone: CalendarCheckIcon, fim: true },
+  { to: '/alunos/lista', rotulo: 'Alunos', icone: UsersThreeIcon },
+  { to: '/alunos/pagamentos', rotulo: 'Pagamentos', icone: CurrencyCircleDollarIcon },
+  { to: '/alunos/tarefas', rotulo: 'Tarefas', icone: ListChecksIcon },
+]
+const ESCOTISMO: ItemNav[] = [
+  { to: '/escotismo', rotulo: 'Jovens', icone: UsersThreeIcon, fim: true },
+  { to: '/escotismo/catalogo', rotulo: 'Catálogo', icone: TreeStructureIcon },
+  { to: '/escotismo/tarefas', rotulo: 'Tarefas', icone: ListChecksIcon },
+]
 const PESSOAL: ItemNav[] = [
   { to: '/pessoal', rotulo: 'Resumo', icone: SquaresFourIcon, fim: true },
   { to: '/pessoal/financas', rotulo: 'Finanças', icone: WalletIcon },
@@ -42,11 +60,14 @@ const PESSOAL: ItemNav[] = [
 function itensInferiores(caminho: string): ItemNav[] {
   if (caminho.startsWith('/pessoal')) return [INICIO, ...PESSOAL.slice(1)]
   if (caminho.startsWith('/mestrado')) return [INICIO, ...MESTRADO]
+  if (caminho.startsWith('/alunos')) return [INICIO, ...ALUNOS]
+  if (caminho.startsWith('/escotismo')) return [INICIO, ...ESCOTISMO]
   return [
     INICIO,
     { to: '/mestrado', rotulo: 'Mestrado', icone: FlaskIcon },
+    { to: '/alunos', rotulo: 'Alunos', icone: StudentIcon },
+    { to: '/escotismo', rotulo: 'Escotismo', icone: TentIcon },
     { to: '/pessoal', rotulo: 'Pessoal', icone: BriefcaseIcon },
-    { to: '/conta', rotulo: 'Conta', icone: UserCircleIcon },
   ]
 }
 
@@ -67,12 +88,18 @@ export default function Layout() {
           {MESTRADO.map((n) => (
             <ItemLateral key={n.to} item={n} />
           ))}
+          <p className="grupo">Alunos de inglês</p>
+          {ALUNOS.map((n) => (
+            <ItemLateral key={n.to} item={n} />
+          ))}
+          <p className="grupo">Escotismo</p>
+          {ESCOTISMO.map((n) => (
+            <ItemLateral key={n.to} item={n} />
+          ))}
           <p className="grupo">Pessoal</p>
           {PESSOAL.map((n) => (
             <ItemLateral key={n.to} item={n} />
           ))}
-          <p className="grupo">Em breve</p>
-          <p className="em-breve">Alunos de inglês e Escotismo</p>
         </nav>
         <div className="rodape-lateral">
           <span className="email">{session?.user.email}</span>

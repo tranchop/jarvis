@@ -441,3 +441,23 @@ label.item-agenda input { width: 26px; height: 26px; flex: none; }
 .separador-chips { width: 1px; align-self: stretch; background: var(--borda); margin: 0 0.15rem; }
 .destaque.cartao-link { gap: 0.6rem; }
 .texto-btn { gap: 0.3rem; }
+
+/* ---------- Alunos / Escotismo ---------- */
+.botao-linha { all: unset; cursor: pointer; flex: 1; min-width: 0; display: grid; gap: 0.15rem; border-radius: 8px; }
+.botao-linha:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.editor-aula { display: grid; gap: 0.75rem; padding: 0.25rem 0.15rem 1rem 3.6rem; }
+@media (max-width: 560px) { .editor-aula { padding-left: 0.15rem; } }
+.linha-horario { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.linha-horario select, .linha-horario input { width: auto; flex: 1 1 110px; }
+.etapas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem; }
+.etapa { display: grid; gap: 0.2rem; padding: 0.75rem; border-radius: var(--r-controle); border: 1px solid var(--borda); background: var(--superficie-2); text-align: left; white-space: normal; min-height: 64px; align-content: start; justify-content: stretch; font-weight: 500; }
+.etapa.conquistada { border-color: transparent; background: var(--ok-fundo); color: var(--ok); }
+.etapa .sutil { font-weight: 400; }
+.mini-progresso { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--sutil); }
+.mini-progresso .barra { width: 64px; flex: none; }
+@media (max-width: 600px) {
+  .filtros .segmentos { overflow-x: auto; scrollbar-width: none; }
+  .filtros .segmentos::-webkit-scrollbar { display: none; }
+  .filtros .segmentos button { padding: 0 0.3rem; min-width: 0; }
+}
+@media (max-width: 360px) { .filtros .segmentos button { font-size: 0.78rem; } }

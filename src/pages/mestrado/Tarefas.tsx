@@ -18,7 +18,7 @@ function proximaSegunda(): string {
 }
 
 interface Props {
-  area: 'mestrado' | 'casa'
+  area: 'mestrado' | 'casa' | 'alunos' | 'escotismo'
   titulo: string
   subtitulo: string
   categorias: string[]

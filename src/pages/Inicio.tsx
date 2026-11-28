@@ -6,12 +6,14 @@ import {
   FlaskIcon,
   HouseLineIcon,
   PillIcon,
+  LockSimpleIcon,
   PlusIcon,
+  StudentIcon,
   StethoscopeIcon,
   UserCircleIcon,
   WalletIcon,
 } from '@phosphor-icons/react'
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import AtivarFaceId from '../components/AtivarFaceId'
 import { useAvisos } from '../components/Avisos'
@@ -19,7 +21,8 @@ import { Esqueleto, Vazio } from '../components/Estados'
 import { supabase } from '../lib/supabase'
 import { diaDoEvento, eventosGoogle, horaDoEvento, type EventoAgenda } from '../lib/google'
 import { concluirTarefa } from '../lib/tarefas'
-import type { Consulta, Experimento, Remedio, Tarefa, Tomada } from '../lib/types'
+import type { Aluno, Aula, Consulta, Experimento, Pagamento, Remedio, Tarefa, Tomada } from '../lib/types'
+import { garantirAulas } from './alunos/Semana'
 import {
   codigoExp,
   dataRelativa,
@@ -66,7 +69,7 @@ export default function Inicio() {
     const { inicio, fim } = intervaloMes(mesISO())
     const iniHoje = new Date(`${hoje}T00:00`).toISOString()
     const fim7 = new Date(`${em7}T23:59`).toISOString()
-    const [tar, exps, cons, rem, tom, fin, tre] = await Promise.all([
+    const [tar, exps, cons, rem, tom, fin, tre, au, al, pg] = await Promise.all([
       supabase.from('tarefas').select('*').eq('status', 'pendente').eq('arquivado', false).lte('prazo', em7).order('prazo').order('prioridade'),
       supabase.from('experimentos').select('*').eq('arquivado', false).in('status', ['planejado', 'em_andamento']).order('data_planejada'),
       supabase.from('saude_consultas').select('*').eq('arquivado', false).eq('status', 'agendada').gte('data_hora', iniHoje).lte('data_hora', fim7).order('data_hora'),
@@ -74,6 +77,9 @@ export default function Inicio() {
       supabase.from('saude_tomadas').select('*').eq('data', hoje),
       supabase.from('financas').select('tipo, valor').eq('arquivado', false).gte('data', inicio).lte('data', fim),
       supabase.from('treinos').select('duracao_min').eq('arquivado', false).gte('data', inicioSemana(hoje)),
+      supabase.from('aulas').select('*').eq('arquivado', false).gte('data', hoje).lte('data', em7).in('status', ['agendada', 'dada']).order('data').order('hora'),
+      supabase.from('alunos').select('id, nome').eq('arquivado', false),
+      supabase.from('pagamentos').select('aluno_id, mes_ref, status').gte('mes_ref', `${hoje.slice(0, 7)}-01`),
     ])
     const experimentos = ok(exps) as Experimento[]
     const ativos = experimentos.filter((e) => e.status === 'em_andamento')
@@ -93,6 +99,9 @@ export default function Inicio() {
     const lanc = ok(fin) as { tipo: string; valor: number }[]
     const treinos = ok(tre) as { duracao_min: number | null }[]
     return {
+      aulas: ok(au) as Aula[],
+      alunos: new Map((ok(al) as Pick<Aluno, 'id' | 'nome'>[]).map((a) => [a.id, a.nome])),
+      pagamentos: ok(pg) as Pick<Pagamento, 'aluno_id' | 'mes_ref' | 'status'>[],
       tarefas: ok(tar) as Tarefa[],
       experimentos,
       progresso,
@@ -114,6 +123,11 @@ export default function Inicio() {
     }
   }, [hoje, em7])
   const eventosG = google.dados?.eventos ?? []
+
+  useEffect(() => {
+    void garantirAulas().then(() => void recarregar())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const visao = useMemo(() => {
     if (!dados) return null
@@ -139,6 +153,19 @@ export default function Inicio() {
           icone: <CalendarBlankIcon size={18} />,
           href: linkSeguro(e),
         })),
+      ...dados.aulas
+        .filter((a) => a.data === hoje)
+        .map((a) => {
+          const pago = dados.pagamentos.some((p) => p.aluno_id === a.aluno_id && p.mes_ref === `${a.data.slice(0, 7)}-01` && p.status !== 'pendente')
+          return {
+            chave: a.id,
+            hora: a.hora,
+            titulo: `Aula: ${dados.alunos.get(a.aluno_id) ?? 'aluno'}`,
+            sub: a.status === 'dada' ? 'Dada' : pago ? `${a.duracao_min} min` : 'Mês pendente: confira o repasse',
+            icone: pago || a.status === 'dada' ? <StudentIcon size={18} /> : <LockSimpleIcon size={18} />,
+            to: '/alunos',
+          }
+        }),
       ...dados.remedios.flatMap((r) =>
         r.horarios.map((h) => ({
           chave: `${r.id}-${h}`,
@@ -170,7 +197,7 @@ export default function Inicio() {
         titulo: t.titulo,
         sub: `Tarefa, ${AREA_ROTULO[t.area] ?? t.area}`,
         icone: t.area === 'casa' ? <HouseLineIcon size={16} /> : <CalendarBlankIcon size={16} />,
-        to: t.area === 'casa' ? '/pessoal/casa' : '/mestrado/tarefas',
+        to: { casa: '/pessoal/casa', alunos: '/alunos/tarefas', escotismo: '/escotismo/tarefas' }[t.area] ?? '/mestrado/tarefas',
       })
     for (const e of eventosG.filter((e) => diaDoEvento(e) > hoje)) {
       const h = horaDoEvento(e)
@@ -182,6 +209,8 @@ export default function Inicio() {
         href: linkSeguro(e),
       })
     }
+    for (const a of dados.aulas.filter((a) => a.data > hoje && a.status === 'agendada'))
+      add(a.data, { titulo: `Aula: ${dados.alunos.get(a.aluno_id) ?? 'aluno'}`, sub: `Às ${a.hora}`, icone: <StudentIcon size={16} />, to: '/alunos' })
     for (const c of dados.consultas.filter((c) => diaLocal(c.data_hora) > hoje))
       add(diaLocal(c.data_hora), { titulo: c.especialidade, sub: `${c.tipo === 'exame' ? 'Exame' : 'Consulta'} às ${hora(c.data_hora)}`, icone: <StethoscopeIcon size={16} />, to: '/pessoal/saude' })
     for (const e of dados.experimentos.filter((e) => e.status === 'planejado' && e.data_planejada && e.data_planejada > hoje && e.data_planejada <= em7))
@@ -435,7 +464,7 @@ export default function Inicio() {
 function TarefaRapida({ aoCriar }: { aoCriar: () => void }) {
   const avisar = useAvisos()
   const [titulo, setTitulo] = useState('')
-  const [area, setArea] = useState<'mestrado' | 'casa'>('mestrado')
+  const [area, setArea] = useState<'mestrado' | 'alunos' | 'escotismo' | 'casa'>('mestrado')
   const [quando, setQuando] = useState<'hoje' | 'amanha' | 'sem'>('hoje')
   const hoje = hojeISO()
 
@@ -451,7 +480,7 @@ function TarefaRapida({ aoCriar }: { aoCriar: () => void }) {
         }),
       )
       setTitulo('')
-      avisar(`Tarefa adicionada em ${area === 'casa' ? 'Casa' : 'Mestrado'}`)
+      avisar(`Tarefa adicionada em ${AREA_ROTULO[area]}`)
       aoCriar()
     } catch (err) {
       avisar(mensagemErro(err), { erro: true })
@@ -468,9 +497,9 @@ function TarefaRapida({ aoCriar }: { aoCriar: () => void }) {
       </div>
       {titulo.trim() && (
         <div className="chips">
-          {(['mestrado', 'casa'] as const).map((a) => (
+          {(['mestrado', 'alunos', 'escotismo', 'casa'] as const).map((a) => (
             <button key={a} type="button" className="chip" aria-pressed={area === a} onClick={() => setArea(a)}>
-              {a === 'casa' ? 'Casa' : 'Mestrado'}
+              {AREA_ROTULO[a]}
             </button>
           ))}
           <span className="separador-chips" aria-hidden />
